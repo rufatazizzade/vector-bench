@@ -1,5 +1,5 @@
 pipeline {
-    agent any
+    agent { label 'vector-bench' }
 
     parameters {
         string(name: 'VECTOR_REPO', defaultValue: 'https://github.com/rufatazizzade/vector.git', description: 'Vector git repository URL')
