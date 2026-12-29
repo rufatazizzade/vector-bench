@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Checkout — Vector Bench</title></head>
+<body>
+  <header><nav><a href="/">Home</a><a href="/dashboard">Dashboard</a><a href="/signin">Sign in</a></nav></header>
+  <main>
+    <h1>Complete your order</h1>
+    <p>Pro Plan — $24 / month</p>
+    <form id="checkout-form">
+      <label for="full-name">Full name</label>
+      <input id="full-name" type="text" placeholder="Alex Rivera" />
+      <label for="email">Work email</label>
+      <input id="email" type="email" placeholder="alex@company.com" />
+      <label for="plan">Billing cycle</label>
+      <select id="plan"><option value="monthly">Monthly</option><option value="annual">Annual</option></select>
+      <label><input type="checkbox" id="terms" /> I agree to the terms</label>
+      <button type="submit" data-testid="submit-order">Continue to payment</button>
+    </form>
+  </main>
+  <footer><a href="/terms">Terms</a><a href="/privacy">Privacy</a></footer>
+</body>
+</html>

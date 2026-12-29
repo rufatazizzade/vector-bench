@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Dashboard — Vector Bench</title></head>
+<body>
+  <header><nav><a href="/overview">Overview</a><a href="/runs">Runs</a><a href="/settings">Settings</a></nav></header>
+  <main>
+    <h1>Runtime Dashboard</h1>
+    <input type="search" aria-label="Filter runs" placeholder="Search test runs..." />
+    <button type="button" data-testid="new-run">New Run</button>
+    <button type="button" id="export-csv">Export CSV</button>
+    <table>
+      <thead><tr><th>Suite</th><th>Environment</th><th>Status</th><th>Duration</th><th>Action</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </main>
+  <script>
+    const tbody = document.getElementById('rows');
+    for (let i = 1; i <= 25; i++) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>suite-${i}</td><td>staging</td><td>${i % 5 === 0 ? 'Failed' : 'Passed'}</td><td>${120 + i * 7}ms</td><td><button type="button">Inspect ${i}</button></td>`;
+      tbody.appendChild(tr);
+    }
+  </script>
+</body>
+</html>

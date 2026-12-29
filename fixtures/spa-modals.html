@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>SPA Modals — Vector Bench</title></head>
+<body>
+  <main>
+    <h1>Workspace Settings</h1>
+    <nav aria-label="Settings tabs">
+      <button type="button" data-tab="general">General</button>
+      <button type="button" data-tab="members">Members</button>
+      <button type="button" data-tab="tokens">API Tokens</button>
+    </nav>
+    <section id="panel">
+      <label for="ws-name">Workspace name</label>
+      <input id="ws-name" value="Acme Engineering" />
+      <button type="button" id="open-modal">Delete workspace</button>
+    </section>
+    <div id="modal" role="dialog" aria-modal="true" style="display:none">
+      <h2>Confirm deletion</h2>
+      <p>This action cannot be undone.</p>
+      <button type="button" id="cancel-modal">Cancel</button>
+      <button type="button" id="confirm-modal">Confirm Delete</button>
+    </div>
+  </main>
+  <script>
+    document.getElementById('open-modal').onclick = () => {
+      document.getElementById('modal').style.display = 'block';
+    };
+    document.getElementById('cancel-modal').onclick = () => {
+      document.getElementById('modal').style.display = 'none';
+    };
+  </script>
+</body>
+</html>

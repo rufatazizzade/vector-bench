@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Docs Article — Vector Bench</title></head>
+<body>
+  <header><nav><a href="/docs">Docs</a><a href="/api">API</a><a href="/changelog">Changelog</a></nav></header>
+  <main>
+    <h1>Semantic Snapshot Architecture</h1>
+    <div id="content"></div>
+    <button type="button" id="feedback-yes">Helpful</button>
+    <button type="button" id="feedback-no">Not helpful</button>
+    <a href="/docs/next">Next Guide</a>
+  </main>
+  <script>
+    const el = document.getElementById('content');
+    for (let i = 1; i <= 40; i++) {
+      const h = document.createElement('h2');
+      h.textContent = `Section ${i}: Accessibility Tree Pruning`;
+      const p = document.createElement('p');
+      p.textContent = `Paragraph ${i} explains how deterministic refs reduce token consumption while preserving interactive semantics across modern SPAs and dynamic layouts.`;
+      el.appendChild(h);
+      el.appendChild(p);
+    }
+  </script>
+</body>
+</html>
