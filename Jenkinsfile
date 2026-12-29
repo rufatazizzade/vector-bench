@@ -44,8 +44,10 @@ pipeline {
         stage('Build Vector (release)') {
             steps {
                 sh '''
+                    REPO="${VECTOR_REPO:-https://github.com/rufatazizzade/vector.git}"
+                    REF="${VECTOR_REF:-main}"
                     rm -rf vector-src
-                    git clone --depth 1 --branch "${VECTOR_REF}" "${VECTOR_REPO}" vector-src
+                    git clone --depth 1 --branch "${REF}" "${REPO}" vector-src
                     cd vector-src
                     cargo build --release -p vector-cli
                     ls -lh target/release/vector
@@ -56,13 +58,16 @@ pipeline {
         stage('Run Benchmarks') {
             steps {
                 sh '''
+                    ITERS="${ITERATIONS:-20}"
+                    SELECTED_TOOLS="${TOOLS:-vector,agent-browser,playwright-mcp}"
+                    LIVE="${INCLUDE_LIVE_URLS:-true}"
                     EXTRA=""
-                    if [ "${INCLUDE_LIVE_URLS}" = "true" ]; then
+                    if [ "${LIVE}" = "true" ]; then
                         EXTRA="--live-urls https://pop-in.dev/,https://pop-in.dev/signup?accountType=ATTENDEE"
                     fi
                     python3 bench/runner.py \
-                        --iterations "${ITERATIONS}" \
-                        --tools "${TOOLS}" \
+                        --iterations "${ITERS}" \
+                        --tools "${SELECTED_TOOLS}" \
                         --out-dir results \
                         ${EXTRA}
                     cat results/latest.md
