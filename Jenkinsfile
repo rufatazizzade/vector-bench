@@ -6,7 +6,7 @@ pipeline {
         string(name: 'VECTOR_REF', defaultValue: 'main', description: 'Branch or tag of Vector to benchmark')
         string(name: 'ITERATIONS', defaultValue: '20', description: 'Warm snapshot iterations per page per tool')
         booleanParam(name: 'INCLUDE_LIVE_URLS', defaultValue: true, description: 'Also benchmark live URLs (e.g. pop-in.dev)')
-        string(name: 'TOOLS', defaultValue: 'vector,agent-browser,playwright-mcp', description: 'Comma-separated list of tools to benchmark')
+        string(name: 'TOOLS', defaultValue: 'vector,vector-mcp,agent-browser,playwright-mcp', description: 'Comma-separated list of tools to benchmark')
     }
 
     options {
@@ -59,7 +59,7 @@ pipeline {
             steps {
                 sh '''
                     ITERS="${ITERATIONS:-20}"
-                    SELECTED_TOOLS="${TOOLS:-vector,agent-browser,playwright-mcp}"
+                    SELECTED_TOOLS="${TOOLS:-vector,vector-mcp,agent-browser,playwright-mcp}"
                     LIVE="${INCLUDE_LIVE_URLS:-true}"
                     EXTRA=""
                     if [ "${LIVE}" = "true" ]; then

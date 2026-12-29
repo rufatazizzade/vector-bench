@@ -311,6 +311,134 @@ def bench_agent_browser_cli(
     }
 
 
+def bench_vector_mcp(
+    vector_bin: str, targets: list[tuple[str, str, list[str]]], iterations: int
+) -> dict:
+    sock = f"/tmp/vector-mcp-bench-{os.getpid()}.sock"
+    if os.path.exists(sock):
+        os.remove(sock)
+
+    t0 = time.perf_counter()
+    daemon = subprocess.Popen(
+        [vector_bin, "--socket", sock, "daemon", "start"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    for _ in range(300):
+        if os.path.exists(sock):
+            break
+        time.sleep(0.02)
+    else:
+        daemon.terminate()
+        raise RuntimeError("vector daemon did not create socket in time")
+
+    mcp = subprocess.Popen(
+        [vector_bin, "--socket", sock, "mcp"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+    )
+
+    def rpc(mid: int, method: str, params: dict | None = None) -> dict:
+        assert mcp.stdin and mcp.stdout
+        msg: dict = {"jsonrpc": "2.0", "id": mid, "method": method}
+        if params is not None:
+            msg["params"] = params
+        mcp.stdin.write(json.dumps(msg) + "\n")
+        mcp.stdin.flush()
+        while True:
+            line = mcp.stdout.readline()
+            if not line:
+                raise RuntimeError("EOF from vector mcp")
+            data = json.loads(line)
+            if data.get("id") == mid:
+                return data
+
+    pages: dict[str, dict] = {}
+    ctrl_rss, tree_rss = None, None
+    try:
+        rpc(
+            1,
+            "initialize",
+            {
+                "protocolVersion": "2024-11-05",
+                "capabilities": {},
+                "clientInfo": {"name": "vector-bench", "version": "1.0"},
+            },
+        )
+        cold_ms = round((time.perf_counter() - t0) * 1000, 2)
+
+        mid = 2
+        for label, url, required in targets:
+            s = time.perf_counter()
+            rpc(mid, "tools/call", {"name": "vector_open", "arguments": {"url": url}})
+            open_ms = (time.perf_counter() - s) * 1000
+            mid += 1
+
+            snap_times: list[float] = []
+            snap_text = ""
+            for _ in range(iterations):
+                s = time.perf_counter()
+                resp = rpc(mid, "tools/call", {"name": "vector_snapshot", "arguments": {}})
+                snap_times.append((time.perf_counter() - s) * 1000)
+                mid += 1
+                parts = resp.get("result", {}).get("content", [])
+                raw_text = "\n".join(p.get("text", "") for p in parts if p.get("type") == "text")
+                try:
+                    parsed = json.loads(raw_text)
+                    snap_text = parsed.get("result", {}).get("snapshot", raw_text)
+                except Exception:
+                    snap_text = raw_text
+
+            html = fetch_html(url)
+            html_bytes = len(html.encode("utf-8"))
+            html_tok, tok_method = count_tokens(html)
+            snap_bytes = len(snap_text.encode("utf-8"))
+            snap_tok, _ = count_tokens(snap_text)
+            found, total, missing = check_completeness(snap_text, required)
+            pages[label] = {
+                "url": url,
+                "open_ms": round(open_ms, 2),
+                "snap_ms": stats(snap_times),
+                "snap_bytes": snap_bytes,
+                "snap_tokens": snap_tok,
+                "html_bytes": html_bytes,
+                "html_tokens": html_tok,
+                "token_method": tok_method,
+                "reduction_x": round(html_bytes / snap_bytes, 2) if snap_bytes else 0.0,
+                "completeness_found": found,
+                "completeness_total": total,
+                "missing_labels": missing,
+            }
+        ctrl_rss, tree_rss = process_tree_rss_mb(daemon.pid)
+    finally:
+        mcp.terminate()
+        try:
+            mcp.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            mcp.kill()
+        subprocess.run(
+            [vector_bin, "--socket", sock, "daemon", "stop"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        try:
+            daemon.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            daemon.kill()
+
+    return {
+        "tool": "vector-mcp",
+        "transport": "mcp-stdio",
+        "binary_mb": round(os.path.getsize(vector_bin) / (1024 * 1024), 2),
+        "cold_start_ms": cold_ms,
+        "controller_rss_mb": ctrl_rss,
+        "full_tree_rss_mb": tree_rss,
+        "pages": pages,
+    }
+
+
 def bench_playwright_mcp(
     pmcp_bin: str,
     chrome_bin: str,
@@ -536,6 +664,18 @@ def main() -> int:
                     results.append(bench_vector_cli(vbin, targets, args.iterations))
                 except Exception as exc:
                     results.append({"tool": "vector", "error": str(exc)})
+            else:
+                print(f"[skip] vector binary not found: {args.vector_bin}", file=sys.stderr)
+
+        if "vector-mcp" in wanted:
+            vbin = shutil.which(args.vector_bin) or (
+                args.vector_bin if os.path.isfile(args.vector_bin) else None
+            )
+            if vbin:
+                try:
+                    results.append(bench_vector_mcp(vbin, targets, args.iterations))
+                except Exception as exc:
+                    results.append({"tool": "vector-mcp", "error": str(exc)})
             else:
                 print(f"[skip] vector binary not found: {args.vector_bin}", file=sys.stderr)
 
