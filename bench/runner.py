@@ -164,7 +164,17 @@ def find_chrome() -> str | None:
 
 
 def fetch_html(url: str) -> str:
-    return urllib.request.urlopen(url, timeout=15).read().decode("utf-8", errors="ignore")
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "vector-bench/1.0 (+https://github.com/rufatazizzade/vector-bench)"
+        },
+    )
+    try:
+        return urllib.request.urlopen(req, timeout=15).read().decode("utf-8", errors="ignore")
+    except Exception as exc:  # noqa: BLE001
+        print(f"[warn] raw HTML fetch failed for {url}: {exc}", file=sys.stderr)
+        return ""
 
 
 def bench_vector_cli(
