@@ -620,6 +620,16 @@ def render_junit_xml(report: dict) -> str:
     return ET.tostring(suite, encoding="unicode", xml_declaration=True)
 
 
+PUBLIC_CORPUS_URLS: list[str] = [
+    "https://news.ycombinator.com/",
+    "https://en.wikipedia.org/wiki/Rust_(programming_language)",
+    "https://playwright.dev/",
+    "https://www.rust-lang.org/",
+    "https://demo.playwright.dev/todomvc/#/",
+    "https://the-internet.herokuapp.com/",
+]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Vector automated benchmark suite")
     parser.add_argument("--iterations", type=int, default=20, help="Warm snap iterations per page")
@@ -627,6 +637,12 @@ def main() -> int:
         "--tools",
         default="vector,agent-browser,playwright-mcp",
         help="Comma-separated list of tools",
+    )
+    parser.add_argument(
+        "--corpus",
+        choices=("fixtures", "public", "all"),
+        default="fixtures",
+        help="Target corpus: local fixtures only (default), bot-friendly public sites, or both",
     )
     parser.add_argument("--live-urls", default="", help="Optional comma-separated live URLs")
     parser.add_argument("--out-dir", default="results", help="Output directory")
@@ -642,9 +658,13 @@ def main() -> int:
 
     server = FixtureServer()
     server.start()
-    targets: list[tuple[str, str, list[str]]] = [
-        (name, f"{server.base_url}/{name}", req) for name, req in FIXTURE_SPECS
-    ]
+    targets: list[tuple[str, str, list[str]]] = []
+    if args.corpus in ("fixtures", "all"):
+        targets.extend(
+            (name, f"{server.base_url}/{name}", req) for name, req in FIXTURE_SPECS
+        )
+    if args.corpus in ("public", "all"):
+        targets.extend((u, u, []) for u in PUBLIC_CORPUS_URLS)
     for raw in args.live_urls.split(","):
         u = raw.strip()
         if u:
